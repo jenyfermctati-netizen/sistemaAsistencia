@@ -79,10 +79,34 @@
             <span class="dashboard-panel__eyebrow">ACTUALIZACIÓN RECIENTE</span>
             <h3>Marcaciones recientes</h3>
         </div>
-        <a class="button button--secondary button--small" href="{{ route('asistencias.index', ['descargar' => 'pdf']) }}">
-            <x-ui-icon name="download" /> Descargar PDF mensual
-        </a>
+        @php($periodoActual = now()->locale('es'))
+        <form class="dashboard-attendance-export" method="GET" action="{{ route('asistencias.index') }}" aria-label="Reporte mensual de asistencia">
+            <label>
+                Mes
+                <select name="mes" class="form-select" required>
+                    @foreach (range(1, 12) as $mes)
+                        <option value="{{ $mes }}" @selected((int) old('mes', $periodoActual->month) === $mes)>
+                            {{ ucfirst($periodoActual->copy()->startOfYear()->month($mes)->translatedFormat('F')) }}
+                        </option>
+                    @endforeach
+                </select>
+            </label>
+            <label>
+                Año
+                <select name="anio" class="form-select" required>
+                    @foreach (range($periodoActual->year, 2010) as $anio)
+                        <option value="{{ $anio }}" @selected((int) old('anio', $periodoActual->year) === $anio)>{{ $anio }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button type="submit" name="descargar" value="pdf" class="button button--secondary button--small">
+                <x-ui-icon name="download" /> Descargar PDF mensual
+            </button>
+        </form>
     </div>
+    @if ($errors->hasAny(['mes', 'anio']))
+        <p class="dashboard-report__alert">{{ $errors->first('mes') ?: $errors->first('anio') }}</p>
+    @endif
 
     @include('dashboard.partials.asistencias', ['asistencias' => $asistenciasRecientes, 'mostrarArea' => true])
 </section>

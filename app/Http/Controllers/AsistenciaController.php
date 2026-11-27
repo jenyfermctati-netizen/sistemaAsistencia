@@ -39,11 +39,28 @@ class AsistenciaController extends Controller
             ]);
         }
 
-        $desdeReporte = $desdeReferencia->copy()->startOfMonth();
-        $hastaReporte = $hastaReferencia->copy()->endOfMonth();
-        $areaIdReporte = $this->rolActual() === 'GERENTE'
-            ? (int) (Auth::user()?->trabajador?->area_id ?? 0)
-            : null;
+        $formato = $request->query('descargar');
+        if (in_array($formato, ['xlsx', 'pdf'], true)) {
+            $desdeReporte = $desdeReferencia->copy()->startOfMonth();
+            $hastaReporte = $hastaReferencia->copy()->endOfMonth();
+
+            if ($request->hasAny(['mes', 'anio'])) {
+                $periodo = $request->validate([
+                    'mes' => ['required', 'integer', 'between:1,12'],
+                    'anio' => ['required', 'integer', 'between:2010,2100'],
+                ]);
+                $desdeReporte = Carbon::createFromDate((int) $periodo['anio'], (int) $periodo['mes'], 1)->startOfDay();
+                $hastaReporte = $desdeReporte->copy()->endOfMonth();
+            }
+
+            return app(ReporteAsistenciaMensualService::class)->descargar(
+                $formato,
+                $desdeReporte,
+                $hastaReporte,
+                $request->only(['estado', 'tipo_control']),
+                $this->rolActual() === 'GERENTE' ? (int) (Auth::user()->trabajador?->area_id ?? 0) : null,
+            );
+        }
 
         $puedeProcesar = Auth::user()->tienePermiso('asistencias.gestionar');
         $query = Asistencia::with([
@@ -124,17 +141,6 @@ class AsistenciaController extends Controller
         }
 
         $query->orderByDesc('fecha')->orderBy('trabajador_id')->orderBy('id');
-
-        $formato = $request->query('descargar');
-        if (in_array($formato, ['xlsx', 'pdf'], true)) {
-            return app(ReporteAsistenciaMensualService::class)->descargar(
-                $formato,
-                $desdeReporte,
-                $hastaReporte,
-                $request->only(['estado', 'tipo_control']),
-                $areaIdReporte,
-            );
-        }
 
         $asistencias = $query->paginate(15)->withQueryString();
 

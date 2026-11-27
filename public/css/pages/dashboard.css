@@ -182,6 +182,24 @@
 
 .dashboard-panel--table { padding-bottom: 8px; }
 
+.dashboard-attendance-export {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.dashboard-attendance-export label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.dashboard-attendance-export :is(.form-select, .button) {
+    min-height: 38px;
+}
+
 .dashboard-panel__header {
     display: flex;
     align-items: center;
