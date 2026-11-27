@@ -79,6 +79,9 @@
             <span class="dashboard-panel__eyebrow">ACTUALIZACIÓN RECIENTE</span>
             <h3>Marcaciones recientes</h3>
         </div>
+        <a class="button button--secondary button--small" href="{{ route('asistencias.index', ['descargar' => 'pdf']) }}">
+            <x-ui-icon name="download" /> Descargar PDF mensual
+        </a>
     </div>
 
     @include('dashboard.partials.asistencias', ['asistencias' => $asistenciasRecientes, 'mostrarArea' => true])

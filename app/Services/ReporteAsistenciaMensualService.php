@@ -49,17 +49,12 @@ class ReporteAsistenciaMensualService
 
     private function preparar(Carbon $desde, Carbon $hasta, array $filtros, ?int $areaId): array
     {
-        $reporteIndividualSolicitado = (bool) ($filtros['individual'] ?? false)
-            && filled($filtros['buscar'] ?? null);
+        $trabajadorId = $filtros['trabajador_id'] ?? null;
         $trabajadores = Trabajador::with('area')
             ->when($areaId !== null, fn ($query) => $query->where('area_id', $areaId))
-            ->when($reporteIndividualSolicitado, function ($query) use ($filtros) {
-                $buscar = trim((string) $filtros['buscar']);
-                $query->where(fn ($worker) => $worker->where('dni', 'like', "%{$buscar}%")
-                    ->orWhere(fn ($names) => $names->nameContainsAllTerms($buscar)));
-            })
+            ->when($trabajadorId !== null, fn ($query) => $query->whereKey($trabajadorId))
             ->orderBy('apellidos')->orderBy('nombres')->get();
-        $individual = $reporteIndividualSolicitado && $trabajadores->count() === 1;
+        $individual = $trabajadorId !== null && $trabajadores->count() === 1;
 
         $ids = $trabajadores->modelKeys();
         $desdeConsulta = $desde->copy()->startOfWeek(Carbon::MONDAY);
@@ -226,8 +221,10 @@ class ReporteAsistenciaMensualService
             $totalGeneralPasaje = (float) $empleadosMes->sum('total_pasaje');
             $hayLocadores = $empleadosMes->contains(fn ($empleado) => $empleado['tipo_vinculo'] === 'LOCADOR');
             $registrosGenerales = $empleadosMes->flatMap(function ($empleado) {
+                // Reindexar los días conserva las filas de varios trabajadores para la misma fecha.
                 return collect($empleado['dias'])
                     ->filter(fn ($dia) => $dia['dentro_periodo'])
+                    ->values()
                     ->map(fn ($dia) => [
                         'nombre' => $empleado['nombre'],
                         'fecha' => Carbon::parse($dia['fecha_iso']),

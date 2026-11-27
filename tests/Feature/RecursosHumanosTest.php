@@ -12,6 +12,7 @@ use App\Models\Vacaciones;
 use App\Support\EmpresaContext;
 use Database\Seeders\ControlAsistenciaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 class RecursosHumanosTest extends TestCase
@@ -67,6 +68,56 @@ class RecursosHumanosTest extends TestCase
         $this->post(route('asignaciones-campo.store'), [])->assertForbidden();
         $this->post(route('reportesAvance.store'), [])->assertForbidden();
         $this->post(route('empresa.administrador.transferir'), [])->assertForbidden();
+    }
+
+    public function test_rrhh_exporta_el_reporte_individual_desde_la_ficha_del_trabajador(): void
+    {
+        $trabajadorId = $this->admin->trabajador_id;
+        $ficha = $this->actingAs($this->rrhh)->get(route('trabajadores.index'));
+        $ficha->assertOk()
+            ->assertSee('action="'.route('trabajadores.reporte-asistencia', $trabajadorId).'"', false)
+            ->assertDontSee('data-update-url="'.route('trabajadores.update', $trabajadorId).'"', false);
+
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $filtros = ['trabajador' => $trabajadorId, 'mes' => 4, 'anio' => 2026];
+
+        $this->get(route('trabajadores.reporte-asistencia', $filtros + ['formato' => 'pdf']))
+            ->assertOk()->assertDownload('asistencia-administrador-prueba-2026-04.pdf');
+        $this->get(route('trabajadores.reporte-asistencia', $filtros + ['formato' => 'xlsx']))
+            ->assertOk()->assertDownload('asistencia-administrador-prueba-2026-04.xlsx');
+    }
+
+    public function test_rrhh_descarga_desde_el_panel_un_pdf_con_todo_el_personal_de_su_empresa(): void
+    {
+        $this->travelTo(\Carbon\Carbon::parse('2026-04-15 12:00:00'));
+        $otra = Empresa::create(['razon_social' => 'Otra', 'ruc' => '20100070970', 'estado' => 'ACTIVA', 'zona_horaria' => 'America/Lima']);
+        $ajeno = app(EmpresaContext::class)->run($otra, function () {
+            $usuario = $this->usuario('TRABAJADOR', Area::create(['nombre' => 'Otra', 'estado' => true]), '20000001');
+            $usuario->trabajador->update(['nombres' => 'Trabajador externo']);
+
+            return $usuario;
+        });
+
+        $enlace = route('asistencias.index', ['descargar' => 'pdf']);
+        $this->actingAs($this->rrhh)->get(route('dashboard'))
+            ->assertOk()->assertSee('href="'.$enlace.'"', false);
+
+        $registros = collect();
+        View::composer('asistencias.reporte-mensual-pdf', function ($vista) use (&$registros) {
+            $registros = $vista->getData()['meses'][0]['registros_generales'];
+        });
+
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $pdf = $this->get($enlace)->assertOk()->assertDownload('asistencia-mensual-2026-04-01-2026-04-30.pdf');
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        $this->assertSame([
+            'ADMINISTRADOR Prueba' => 30,
+            'RECURSOS_HUMANOS Prueba' => 30,
+            'TRABAJADOR Prueba' => 30,
+        ], $registros->countBy('nombre')->all());
+        $this->get(route('trabajadores.reporte-asistencia', [
+            'trabajador' => $ajeno->trabajador_id, 'mes' => 4, 'anio' => 2026, 'formato' => 'pdf',
+        ]))->assertNotFound();
     }
 
     public function test_rrhh_crea_trabajador_pero_no_eleva_roles_ni_modifica_privilegiados(): void

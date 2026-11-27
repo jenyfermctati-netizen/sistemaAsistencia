@@ -439,7 +439,7 @@ class TrabajadorController extends Controller
 
     public function descargarReporte(Request $request, Trabajador $trabajador, ReporteAsistenciaMensualService $reporte)
     {
-        $this->autorizarAdministrador();
+        abort_unless($request->user()->tienePermiso('reportes.consultar'), 403);
 
         $datos = $request->validate([
             'mes' => ['required', 'integer', 'between:1,12'],
@@ -455,7 +455,7 @@ class TrabajadorController extends Controller
             $datos['formato'],
             $desde,
             $hasta,
-            ['buscar' => $trabajador->dni, 'individual' => true],
+            ['trabajador_id' => $trabajador->id],
         );
     }
 

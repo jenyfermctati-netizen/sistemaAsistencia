@@ -199,6 +199,17 @@
                                         Editar
                                     </button>
 
+                                    {{-- CAMBIAR ESTADO --}}
+                                    <button type="button"
+                                        class="button button--small trabajador-actions__status {{ $trabajador->estado === 'ACTIVO' ? 'button--danger' : 'button--primary' }}"
+                                        data-cambiar-estado
+                                        data-name="{{ $trabajador->nombres }} {{ $trabajador->apellidos }}"
+                                        data-estado="{{ $trabajador->estado }}"
+                                        data-url="{{ route('trabajadores.estado', $trabajador) }}">
+                                        {{ $trabajador->estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}
+                                    </button>
+                                    @endif
+
                                     <form method="GET" action="{{ route('trabajadores.reporte-asistencia', $trabajador) }}"
                                         class="trabajador-report-form">
                                         <label>
@@ -235,17 +246,6 @@
                                             </div>
                                         </details>
                                     </form>
-
-                                    {{-- CAMBIAR ESTADO --}}
-                                    <button type="button"
-                                        class="button button--small trabajador-actions__status {{ $trabajador->estado === 'ACTIVO' ? 'button--danger' : 'button--primary' }}"
-                                        data-cambiar-estado
-                                        data-name="{{ $trabajador->nombres }} {{ $trabajador->apellidos }}"
-                                        data-estado="{{ $trabajador->estado }}"
-                                        data-url="{{ route('trabajadores.estado', $trabajador) }}">
-                                        {{ $trabajador->estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}
-                                    </button>
-                                    @endif
                                 </div>
                                 </dialog>
                             </td>
