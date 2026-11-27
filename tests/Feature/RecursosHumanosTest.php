@@ -98,23 +98,40 @@ class RecursosHumanosTest extends TestCase
             return $usuario;
         });
 
-        $enlace = route('asistencias.index', ['descargar' => 'pdf']);
-        $this->actingAs($this->rrhh)->get(route('dashboard'))
-            ->assertOk()->assertSee('href="'.$enlace.'"', false);
+        foreach (['2025-10-31', '2025-10-01', '2025-11-01'] as $fecha) {
+            $this->trabajador->trabajador->asistencias()->create([
+                'fecha' => $fecha, 'estado' => 'PRESENTE', 'hora_entrada' => '08:00:00',
+                'hora_salida' => '17:00:00', 'minutos_trabajados' => 480,
+            ]);
+        }
 
-        $registros = collect();
-        View::composer('asistencias.reporte-mensual-pdf', function ($vista) use (&$registros) {
-            $registros = $vista->getData()['meses'][0]['registros_generales'];
+        $this->actingAs($this->rrhh)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('action="'.route('asistencias.index').'"', false)
+            ->assertSee('name="mes"', false)
+            ->assertSee('name="anio"', false)
+            ->assertSee('name="descargar" value="pdf"', false);
+
+        $meses = [];
+        View::composer('asistencias.reporte-mensual-pdf', function ($vista) use (&$meses) {
+            $meses = $vista->getData()['meses'];
         });
 
         $this->withCookie(config('session.cookie'), session()->getId());
-        $pdf = $this->get($enlace)->assertOk()->assertDownload('asistencia-mensual-2026-04-01-2026-04-30.pdf');
+        $pdf = $this->get(route('asistencias.index', ['descargar' => 'pdf', 'mes' => 10, 'anio' => 2025]))
+            ->assertOk()->assertDownload('asistencia-mensual-2025-10-01-2025-10-31.pdf');
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
-        $this->assertSame([
-            'ADMINISTRADOR Prueba' => 30,
-            'RECURSOS_HUMANOS Prueba' => 30,
-            'TRABAJADOR Prueba' => 30,
-        ], $registros->countBy('nombre')->all());
+        $this->assertCount(1, $meses);
+        $empleados = $meses[0]['empleados'];
+        $this->assertSame(['10000001', '10000002', '10000003'], $empleados->pluck('dni')->all());
+        $detalle = $empleados->firstWhere('dni', '10000003');
+        $this->assertSame(960, $detalle['total_minutos']);
+        $this->assertSame(
+            array_map(fn ($dia) => sprintf('2025-10-%02d', $dia), range(1, 31)),
+            array_keys($detalle['dias']),
+        );
+        $this->get(route('asistencias.index', ['descargar' => 'pdf', 'mes' => 13]))
+            ->assertSessionHasErrors(['mes', 'anio']);
         $this->get(route('trabajadores.reporte-asistencia', [
             'trabajador' => $ajeno->trabajador_id, 'mes' => 4, 'anio' => 2026, 'formato' => 'pdf',
         ]))->assertNotFound();

@@ -32,7 +32,7 @@ class ReporteAsistenciaMensualService
             $vista = $datos['individual'] ? 'asistencias.reporte-individual-pdf' : 'asistencias.reporte-mensual-pdf';
 
             return \Barryvdh\DomPDF\Facade\Pdf::loadView($vista, $datos)
-                ->setPaper('a4', 'landscape')
+                ->setPaper('a4', $datos['individual'] ? 'landscape' : 'portrait')
                 ->download($nombre.'.pdf');
         }
 
