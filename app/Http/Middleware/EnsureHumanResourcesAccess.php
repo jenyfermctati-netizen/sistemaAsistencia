@@ -18,8 +18,8 @@ class EnsureHumanResourcesAccess
         $route = $request->route()->getName();
         $allowed = [
             'dashboard', 'trabajadores.index', 'trabajadores.store', 'trabajadores.update',
-            'trabajadores.estado', 'trabajadores.consultar-dni', 'trabajadores.horarios',
-            'trabajadores.horarios.store', 'trabajadores.horarios.update',
+            'trabajadores.estado', 'trabajadores.consultar-dni', 'trabajadores.reporte-asistencia',
+            'trabajadores.horarios', 'trabajadores.horarios.store', 'trabajadores.horarios.update',
             'marcaciones.index', 'marcaciones.manual', 'marcaciones.store', 'marcaciones.marcarAhora',
             'asistencias.index', 'asistencias.procesar', 'feriados.index', 'feriados.store',
             'feriados.update', 'feriados.estado', 'feriados.sincronizar',
