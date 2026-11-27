@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureEmpresaContext::class
         );
 
-        $middleware->validateCsrfTokens(except: [
+      $middleware->validateCsrfTokens(except: [
             'iclock',
             'iclock/*',
         ]);
