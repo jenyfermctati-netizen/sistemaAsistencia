@@ -16,7 +16,7 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
     'resend' => [
-        'key' => env('RESEND_API_KEY'),
+        'key' => env('RESEND_KEY'),
     ],
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
