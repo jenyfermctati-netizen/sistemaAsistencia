@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Empresa;
+use App\Support\CorreoAccesoVisual;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -28,12 +29,28 @@ class InvitacionAdministradorEmpresa extends Notification
             'email' => $notifiable->getEmailForPasswordReset(),
         ]);
 
-        return (new MailMessage)
-            ->subject('Bienvenido a CONNEXT: activa tu cuenta administrativa')
-            ->greeting('Hola '.$notifiable->name)
-            ->line('Has sido invitado como administrador de '.$this->empresa->razon_social.'.')
-            ->line('Define una contraseña segura para activar tu acceso. El enlace es personal, vence y solo puede utilizarse una vez.')
-            ->action('Definir mi contraseña', $url)
-            ->line('Si no esperabas esta invitación, ignora este mensaje.');
+        $minutos = CorreoAccesoVisual::minutosVigenciaToken();
+
+        return CorreoAccesoVisual::construir($notifiable, [
+            'asunto' => 'Bienvenido a CONNEXT: activa tu cuenta administrativa',
+            'preheader' => "Activa tu acceso como administrador de {$this->empresa->razon_social}.",
+            'etiqueta' => 'Invitación administrativa',
+            'titulo' => 'Activa tu cuenta administrativa',
+            'saludo' => 'Hola, '.$notifiable->name,
+            'introduccion' => [
+                'Has sido invitado como administrador de '.$this->empresa->razon_social.' en la plataforma CONNEXT.',
+                'Para activar tu acceso, define una contraseña personal y segura mediante el siguiente botón.',
+            ],
+            'detalles' => [
+                'Empresa' => $this->empresa->razon_social,
+                'Correo de acceso' => $notifiable->getEmailForPasswordReset(),
+                'Rol asignado' => 'Administrador de empresa',
+                'Vigencia del enlace' => "{$minutos} minutos (uso único)",
+            ],
+            'textoBoton' => 'Definir mi contraseña',
+            'url' => $url,
+            'requisitos' => 'El enlace es personal, tiene vencimiento y solo puede utilizarse una vez. Tu contraseña debe incluir al menos 8 caracteres, letras y números.',
+            'avisoSeguridad' => 'Si no esperabas esta invitación o no reconoces esta organización, ignora este mensaje.',
+        ], $this->empresa);
     }
 }
